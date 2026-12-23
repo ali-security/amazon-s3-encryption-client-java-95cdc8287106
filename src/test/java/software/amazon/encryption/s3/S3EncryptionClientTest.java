@@ -25,6 +25,7 @@ import software.amazon.awssdk.services.s3.model.NoSuchUploadException;
 import software.amazon.awssdk.services.s3.model.ObjectIdentifier;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
+import software.amazon.encryption.s3.algorithms.AlgorithmSuite;
 import software.amazon.encryption.s3.materials.CryptographicMaterialsManager;
 import software.amazon.encryption.s3.materials.DefaultCryptoMaterialsManager;
 import software.amazon.encryption.s3.materials.KmsKeyring;
@@ -48,6 +49,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -535,6 +537,8 @@ public class S3EncryptionClientTest {
 
         // V3 Client
         S3Client v3Client = S3EncryptionClient.builder()
+                .commitmentPolicy(CommitmentPolicy.FORBID_ENCRYPT_ALLOW_DECRYPT)
+                .encryptionAlgorithm(AlgorithmSuite.ALG_AES_256_GCM_IV12_TAG16_NO_KDF)
                 .aesKey(AES_KEY)
                 .cryptoProvider(provider)
                 .build();
@@ -686,6 +690,82 @@ public class S3EncryptionClientTest {
         }
 
         v3Client.close();
+    }
+
+    @Test
+    public void testSimpleKCRoundTrip() {
+        final String objectKey = appendTestSuffix("simple-kc-roundtrip");
+        S3Client s3Client = S3EncryptionClient.builder()
+                .kmsKeyId(KMS_KEY_ALIAS)
+                //= specification/s3-encryption/encryption.md#content-encryption
+                //= type=test
+                //# The S3EC MUST use the encryption algorithm configured during [client](./client.md) initialization.
+                .encryptionAlgorithm(AlgorithmSuite.ALG_AES_256_GCM_HKDF_SHA512_COMMIT_KEY)
+                .commitmentPolicy(CommitmentPolicy.REQUIRE_ENCRYPT_REQUIRE_DECRYPT)
+                .build();
+
+        simpleV3RoundTrip(s3Client, objectKey);
+
+        // Cleanup
+        deleteObject(BUCKET, objectKey, s3Client);
+        s3Client.close();
+
+    }
+
+    @Test
+    public void testRejectNonCommitting() {
+        final String objectKey = appendTestSuffix("kc-reject-non-committing");
+        S3Client s3ClientPutsNonKC = S3EncryptionClient.builder()
+                .kmsKeyId(KMS_KEY_ALIAS)
+                //= specification/s3-encryption/encryption.md#content-encryption
+                //= type=test
+                //# The S3EC MUST use the encryption algorithm configured during [client](./client.md) initialization.
+                .encryptionAlgorithm(AlgorithmSuite.ALG_AES_256_GCM_IV12_TAG16_NO_KDF)
+                .commitmentPolicy(CommitmentPolicy.FORBID_ENCRYPT_ALLOW_DECRYPT)
+                .build();
+
+        final String input = "SimpleTestOfV3EncryptionClient";
+
+        s3ClientPutsNonKC.putObject(builder -> builder
+                        .bucket(BUCKET)
+                        .key(objectKey)
+                        .build(),
+                RequestBody.fromString(input));
+
+        S3Client s3ClientRequireDecrypt = S3EncryptionClient.builder()
+                .kmsKeyId(KMS_KEY_ALIAS)
+                .encryptionAlgorithm(AlgorithmSuite.ALG_AES_256_GCM_HKDF_SHA512_COMMIT_KEY)
+                .commitmentPolicy(CommitmentPolicy.REQUIRE_ENCRYPT_REQUIRE_DECRYPT)
+                .build();
+
+        //= specification/s3-encryption/decryption.md#key-commitment
+        //= type=test
+        //# The S3EC MUST validate the algorithm suite used for decryption against the key commitment policy before attempting to decrypt the content ciphertext.
+        //= specification/s3-encryption/decryption.md#key-commitment
+        //= type=test
+        //# If the commitment policy requires decryption using a committing algorithm suite, and the algorithm suite associated with the object does not support key commitment, then the S3EC MUST throw an exception.
+        try {
+            s3ClientRequireDecrypt.getObjectAsBytes(builder -> builder
+                    .bucket(BUCKET)
+                    .key(objectKey)
+                    .build());
+            fail("expected exception");
+        } catch (S3EncryptionClientException exception) {
+            // expected
+        }
+
+        ResponseBytes<GetObjectResponse> objectResponse = s3ClientPutsNonKC.getObjectAsBytes(builder -> builder
+                .bucket(BUCKET)
+                .key(objectKey)
+                .build());
+        String output = objectResponse.asUtf8String();
+        assertEquals(input, output);
+
+        // Cleanup
+        deleteObject(BUCKET, objectKey, s3ClientPutsNonKC);
+        s3ClientPutsNonKC.close();
+        s3ClientRequireDecrypt.close();
+
     }
 
     /**

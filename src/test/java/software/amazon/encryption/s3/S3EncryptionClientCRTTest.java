@@ -19,6 +19,7 @@ import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
+import software.amazon.encryption.s3.algorithms.AlgorithmSuite;
 
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
@@ -57,6 +58,8 @@ public class S3EncryptionClientCRTTest {
 
         // Async Client
         S3AsyncClient asyncClient = S3AsyncEncryptionClient.builder()
+                .commitmentPolicy(CommitmentPolicy.FORBID_ENCRYPT_ALLOW_DECRYPT)
+                .encryptionAlgorithm(AlgorithmSuite.ALG_AES_256_GCM_IV12_TAG16_NO_KDF)
                 .aesKey(AES_KEY)
                 .enableLegacyUnauthenticatedModes(true)
                 .wrappedClient(S3AsyncClient.crtCreate())
@@ -122,6 +125,8 @@ public class S3EncryptionClientCRTTest {
 
         // V3 Client
         S3AsyncClient asyncClient = S3AsyncEncryptionClient.builder()
+                .commitmentPolicy(CommitmentPolicy.FORBID_ENCRYPT_ALLOW_DECRYPT)
+                .encryptionAlgorithm(AlgorithmSuite.ALG_AES_256_GCM_IV12_TAG16_NO_KDF)
                 .wrappedClient(S3AsyncClient.crtCreate())
                 .aesKey(AES_KEY)
                 .build();
@@ -165,6 +170,8 @@ public class S3EncryptionClientCRTTest {
 
         // V3 Client
         S3AsyncClient v3Client = S3AsyncEncryptionClient.builder()
+                .commitmentPolicy(CommitmentPolicy.FORBID_ENCRYPT_ALLOW_DECRYPT)
+                .encryptionAlgorithm(AlgorithmSuite.ALG_AES_256_GCM_IV12_TAG16_NO_KDF)
                 .aesKey(AES_KEY)
                 .wrappedClient(S3AsyncClient.crtCreate())
                 .enableLegacyWrappingAlgorithms(true)
@@ -231,6 +238,8 @@ public class S3EncryptionClientCRTTest {
 
         // V3 Client
         S3Client v3Client = S3EncryptionClient.builder()
+                .commitmentPolicy(CommitmentPolicy.FORBID_ENCRYPT_ALLOW_DECRYPT)
+                .encryptionAlgorithm(AlgorithmSuite.ALG_AES_256_GCM_IV12_TAG16_NO_KDF)
                 .wrappedAsyncClient(S3AsyncClient.crtCreate())
                 .aesKey(AES_KEY)
                 .build();
@@ -263,6 +272,8 @@ public class S3EncryptionClientCRTTest {
 
         // V3 Client
         S3Client v3Client = S3EncryptionClient.builder()
+                .commitmentPolicy(CommitmentPolicy.FORBID_ENCRYPT_ALLOW_DECRYPT)
+                .encryptionAlgorithm(AlgorithmSuite.ALG_AES_256_GCM_IV12_TAG16_NO_KDF)
                 .wrappedAsyncClient(S3AsyncClient.crtCreate())
                 .aesKey(AES_KEY)
                 .enableLegacyUnauthenticatedModes(true)
@@ -329,6 +340,8 @@ public class S3EncryptionClientCRTTest {
 
         // V3 Client
         S3Client v3Client = S3EncryptionClient.builder()
+                .commitmentPolicy(CommitmentPolicy.FORBID_ENCRYPT_ALLOW_DECRYPT)
+                .encryptionAlgorithm(AlgorithmSuite.ALG_AES_256_GCM_IV12_TAG16_NO_KDF)
                 .wrappedAsyncClient(S3AsyncClient.crtCreate())
                 .aesKey(AES_KEY)
                 .enableLegacyUnauthenticatedModes(true)
@@ -362,6 +375,8 @@ public class S3EncryptionClientCRTTest {
 
         // Async Client
         S3AsyncClient asyncClient = S3AsyncEncryptionClient.builder()
+                .commitmentPolicy(CommitmentPolicy.FORBID_ENCRYPT_ALLOW_DECRYPT)
+                .encryptionAlgorithm(AlgorithmSuite.ALG_AES_256_GCM_IV12_TAG16_NO_KDF)
                 .wrappedClient(S3AsyncClient.crtCreate())
                 .aesKey(AES_KEY)
                 .enableLegacyUnauthenticatedModes(true)
@@ -410,6 +425,8 @@ public class S3EncryptionClientCRTTest {
 
         // V3 Client
         S3Client v3Client = S3EncryptionClient.builder()
+                .commitmentPolicy(CommitmentPolicy.FORBID_ENCRYPT_ALLOW_DECRYPT)
+                .encryptionAlgorithm(AlgorithmSuite.ALG_AES_256_GCM_IV12_TAG16_NO_KDF)
                 .wrappedAsyncClient(S3AsyncClient.crtCreate())
                 .aesKey(AES_KEY)
                 .enableLegacyWrappingAlgorithms(true)
@@ -496,6 +513,8 @@ public class S3EncryptionClientCRTTest {
 
         // V3 Client
         S3Client v3Client = S3EncryptionClient.builder()
+                .commitmentPolicy(CommitmentPolicy.FORBID_ENCRYPT_ALLOW_DECRYPT)
+                .encryptionAlgorithm(AlgorithmSuite.ALG_AES_256_GCM_IV12_TAG16_NO_KDF)
                 .aesKey(AES_KEY)
                 .enableLegacyWrappingAlgorithms(true)
                 .enableLegacyUnauthenticatedModes(true)

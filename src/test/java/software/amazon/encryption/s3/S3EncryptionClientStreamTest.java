@@ -28,6 +28,7 @@ import software.amazon.encryption.s3.utils.BoundedStreamBufferer;
 import software.amazon.encryption.s3.utils.BoundedInputStream;
 import software.amazon.encryption.s3.utils.MarkResetBoundedZerosInputStream;
 import software.amazon.encryption.s3.utils.S3EncryptionClientTestResources;
+import software.amazon.encryption.s3.algorithms.AlgorithmSuite;
 
 import javax.crypto.AEADBadTagException;
 import javax.crypto.KeyGenerator;
@@ -187,6 +188,8 @@ public class S3EncryptionClientStreamTest {
 
         // V3 Client
         S3Client v3Client = S3EncryptionClient.builder()
+                .commitmentPolicy(CommitmentPolicy.FORBID_ENCRYPT_ALLOW_DECRYPT)
+                .encryptionAlgorithm(AlgorithmSuite.ALG_AES_256_GCM_IV12_TAG16_NO_KDF)
                 .aesKey(AES_KEY)
                 .enableLegacyWrappingAlgorithms(true)
                 .enableLegacyUnauthenticatedModes(true)
